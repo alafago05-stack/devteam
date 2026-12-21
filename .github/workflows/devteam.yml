@@ -1,0 +1,32 @@
+name: DevTeam Autopilot
+on:
+  issues:
+    types: [opened]
+  pull_request:
+    types: [opened, synchronize]
+
+permissions:
+  issues: write
+  pull-requests: write
+  contents: read
+
+jobs:
+  autopilot:
+    runs-on: ubuntu-latest
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      LLM_PROVIDER: anthropic
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: YOUR_USER/devteam-autopilot   # where this tool lives
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r requirements.txt
+      - name: Triage new issue
+        if: github.event_name == 'issues'
+        run: python -m devteam triage --repo ${{ github.repository }} --issue ${{ github.event.issue.number }} --post
+      - name: Review pull request
+        if: github.event_name == 'pull_request'
+        run: python -m devteam pr --repo ${{ github.repository }} --pr ${{ github.event.pull_request.number }} --post
